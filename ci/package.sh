@@ -6,7 +6,7 @@ output="${2:?Expected a new package directory}"
 app="$archive/Products/Applications/Paseban.app"
 binary="$app/Paseban"
 test -x "$binary"
-xcrun lipo -verify_arch arm64 "$binary"
+xcrun lipo "$binary" -verify_arch arm64
 if codesign -d "$app" 2>/dev/null; then
   echo "Refusing to package a signed application." >&2
   exit 1
