@@ -4,12 +4,12 @@ enum Capability: String, CaseIterable, Sendable {
     case vision, audio, file, reasoning, tools, imageOutput
     var title: String {
         switch self {
-        case .vision: String(localized: "Vision")
-        case .audio: String(localized: "Audio")
-        case .file: String(localized: "Files")
-        case .reasoning: String(localized: "Reasoning")
-        case .tools: String(localized: "Tools")
-        case .imageOutput: String(localized: "Image output")
+        case .vision: Language.text("Vision")
+        case .audio: Language.text("Audio")
+        case .file: Language.text("Files")
+        case .reasoning: Language.text("Reasoning")
+        case .tools: Language.text("Tools")
+        case .imageOutput: Language.text("Image output")
         }
     }
 }

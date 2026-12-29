@@ -67,6 +67,7 @@ struct ChatView: View {
             }.presentationDetents([.medium,.large])
         }
         .tint(.primary)
+        .onChange(of: chat.pending) { if chat.pending != nil { typing = false } }
     }
 
     private var header: some View {
@@ -116,18 +117,18 @@ struct ChatView: View {
                 Button("Settings", systemImage:"gearshape") { drawer = false; settings = true }
             }
             .padding(24).frame(width: 296, alignment:.leading)
-            .background(.background).transition(.move(edge:.leading))
+            .background(Color.canvas.ignoresSafeArea()).transition(.move(edge:.leading))
         }
     }
 
     private var welcome: some View {
         ScrollView {
             VStack(alignment: .leading, spacing:12) {
-                Text("How can I help?").font(.largeTitle.bold()).padding(.bottom,16)
-                suggestion("lightbulb",String(localized:"Explain a tricky idea in simple terms"))
-                suggestion("pencil",String(localized:"Help me write a short email"))
-                suggestion("calendar",String(localized:"Plan my week"))
-                suggestion("chevron.left.forwardslash.chevron.right",String(localized:"Help me debug some code"))
+                Text("How can I help?").font(.system(.largeTitle, design:.serif, weight:.medium)).padding(.bottom,16)
+                suggestion("lightbulb",Language.text("Explain a tricky idea in simple terms"))
+                suggestion("pencil",Language.text("Help me write a short email"))
+                suggestion("calendar",Language.text("Plan my week"))
+                suggestion("chevron.left.forwardslash.chevron.right",Language.text("Help me debug some code"))
             }.padding(.horizontal,22).padding(.top,typing ? 12 : 100)
         }.scrollDismissesKeyboard(.interactively)
     }
@@ -183,7 +184,7 @@ struct ChatView: View {
                     Button {
                         if target == nil { choosing = true } else { typing = false; chat.send(to: target) }
                     } label: {
-                        Image(systemName:"arrow.up").font(.headline).foregroundStyle(.white)
+                        Image(systemName:"arrow.up").font(.headline).foregroundStyle(Color.canvas)
                             .frame(width:40,height:40).background(Color.copper,in:Circle())
                     }.accessibilityLabel("Send").disabled(chat.draft.clean.isEmpty && chat.attachments.isEmpty)
                 } else {
@@ -191,7 +192,7 @@ struct ChatView: View {
                         .labelStyle(.iconOnly).font(.largeTitle).frame(width:40,height:40)
                 }
             }
-            .padding(8).background(.regularMaterial,in:RoundedRectangle(cornerRadius:28))
+            .padding(8).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:28))
             .overlay(RoundedRectangle(cornerRadius:28).stroke(.primary.opacity(0.12)))
             .shadow(color:.black.opacity(0.06),radius:10,y:3)
         }.padding(.horizontal,14).padding(.bottom,10)

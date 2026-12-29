@@ -37,7 +37,7 @@ struct ProvidersView: View {
                     try Vault.store("", for: deleting.uuid)
                     db.delete(deleting)
                     try db.save()
-                } catch { db.rollback(); errorMessage = String(localized: "Could not remove provider.") }
+                } catch { db.rollback(); errorMessage = Language.text("Could not remove provider.") }
             }
         }
         .alert(errorMessage, isPresented: Binding(get: { !errorMessage.isEmpty }, set: { _ in errorMessage = "" })) {
@@ -78,12 +78,12 @@ struct ProviderEditor: View {
                 TextField("Name", text: $name)
                 Picker("Adapter", selection: $adapter) {
                     ForEach(Registry.types.map { $0.id }, id: \.self) { id in
-                        Text(verbatim: id == "OpenAI" ? "OpenAI compatible" : id).tag(id)
+                        Text(verbatim: id == "OpenAI" ? Language.text("OpenAI compatible") : id).tag(id)
                     }
                 }
                 TextField("Base URL", text: $address, axis: .vertical)
                     .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
-                SecureField(hasKey && !changedHost ? "Saved in Keychain" : "API key", text: $key)
+                SecureField(hasKey && !changedHost ? Language.text("Saved in Keychain") : Language.text("API key"), text: $key)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .privacySensitive().disabled(removeKey)
                 if hasKey && !changedHost {
@@ -136,7 +136,7 @@ struct ProviderEditor: View {
             do { try db.save() } catch {
                 db.rollback()
                 try Vault.store(prior, for: service.uuid)
-                message = String(localized: "Could not save providers")
+                message = Language.text("Could not save providers")
                 return
             }
             saved = service
@@ -160,7 +160,7 @@ struct ProviderEditor: View {
                     }
                     for engine in old where !seen.contains(engine.code) { engine.enabled = false }
                     try db.save()
-                    message = String(localized: "\(seen.count) models found. Enable models below.")
+                    message = Language.text("\(seen.count) models found. Enable models below.")
                 } catch { if !Task.isCancelled { message = errorText(error) } }
             }
         } catch { message = errorText(error) }

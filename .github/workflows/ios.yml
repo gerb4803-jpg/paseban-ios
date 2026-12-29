@@ -25,9 +25,9 @@ jobs:
           xcode-version: latest-stable
       - name: Test packaging checks
         run: python3 -m unittest discover -s ci -v
-      - name: Test provider parsing without credentials
+      - name: Test adapters, local storage and chat state offline
         run: |
-          xcrun swiftc -swift-version 6 Paseban/Providers/*.swift ci/StreamTests.swift -o "$RUNNER_TEMP/stream-tests"
+          xcrun swiftc -swift-version 6 -target "$(uname -m)-apple-macosx14.0" Paseban/Providers/*.swift Paseban/Data/*.swift Paseban/Secure/*.swift Paseban/Features/Chat/ChatSession.swift Paseban/Features/Stats/StatsView.swift ci/StreamTests.swift -o "$RUNNER_TEMP/stream-tests"
           "$RUNNER_TEMP/stream-tests"
       - name: Archive for iPhone without signing
         shell: bash

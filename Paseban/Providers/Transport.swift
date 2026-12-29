@@ -7,13 +7,13 @@ enum ClientError: LocalizedError {
     case keychain, endpoint, invalidResponse, network, http(Int), noModel, interrupted
     var errorDescription: String? {
         switch self {
-        case .keychain: String(localized: "The Keychain is unavailable. Unlock your phone and try again.")
-        case .endpoint: String(localized: "Use HTTPS or a keyless local address. Remove credentials, queries and fragments.")
-        case .invalidResponse: String(localized: "The server returned an unexpected response.")
-        case .network: String(localized: "Could not connect. Check the address and network.")
-        case .http(let code): String(localized: "Provider returned HTTP \(code). Check the key, model and quota.")
-        case .noModel: String(localized: "Choose an enabled model first.")
-        case .interrupted: String(localized: "The connection closed before the reply finished.")
+        case .keychain: Language.text("The Keychain is unavailable. Unlock your phone and try again.")
+        case .endpoint: Language.text("Use HTTPS or a keyless local address. Remove credentials, queries and fragments.")
+        case .invalidResponse: Language.text("The server returned an unexpected response.")
+        case .network: Language.text("Could not connect. Check the address and network.")
+        case .http(let code): Language.text("Provider returned HTTP \(code). Check the key, model and quota.")
+        case .noModel: Language.text("Choose an enabled model first.")
+        case .interrupted: Language.text("The connection closed before the reply finished.")
         }
     }
 }

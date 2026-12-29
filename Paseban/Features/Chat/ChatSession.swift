@@ -82,7 +82,7 @@ final class ChatSession {
         do {
             let data = try JSONEncoder().encode(lines)
             let seed = first.text.split(whereSeparator: { $0.isWhitespace }).prefix(10).joined(separator:" ")
-            let title = seed.isEmpty ? String(localized:"New chat") : String(seed.prefix(68)) + (first.text.count > 68 ? "…" : "")
+            let title = seed.isEmpty ? Language.text("New chat") : String(seed.prefix(68)) + (first.text.count > 68 ? "…" : "")
             let row = conversation ?? Conversation(title:title)
             if conversation == nil { db.insert(row); conversation = row }
             if row.transcript == data && row.persona == persona && row.instructions == instructions { return }
@@ -92,7 +92,7 @@ final class ChatSession {
             row.persona = persona
             row.instructions = instructions
             try db.save()
-        } catch { notice = String(localized:"Could not save this conversation.") }
+        } catch { notice = Language.text("Could not save this conversation.") }
     }
 
     func open(_ row: Conversation) {
@@ -104,7 +104,7 @@ final class ChatSession {
             persona = row.persona
             instructions = row.instructions
             lines = saved
-        } catch { notice = String(localized:"Could not read this conversation.") }
+        } catch { notice = Language.text("Could not read this conversation.") }
     }
 
     func clear() {
@@ -121,9 +121,10 @@ final class ChatSession {
     func stop() {
         guard pending != nil else { return }
         task?.cancel()
+        notice = ""
         if let pending, let i = lines.firstIndex(where: { $0.id == pending }) {
             lines[i].duration = started.map { Date().timeIntervalSince($0) }
-            lines[i].issue = String(localized: "Stopped")
+            lines[i].issue = Language.text("Stopped")
         }
         pending = nil
         task = nil
@@ -135,7 +136,7 @@ final class ChatSession {
         guard let target else { notice = ClientError.noModel.localizedDescription; return }
         let inputs = regenerate ? (lines.dropLast().last?.files ?? []) : attachments
         if inputs.contains(where: { !$0.images.isEmpty }) && !target.flags.contains("vision") {
-            notice = String(localized:"Choose a vision model. If the provider omits capabilities, mark Vision in Manage models.")
+            notice = Language.text("Choose a vision model. If the provider omits capabilities, mark Vision in Manage models.")
             return
         }
         if regenerate {
@@ -143,7 +144,7 @@ final class ChatSession {
             lines.removeLast()
         } else {
             guard !draft.clean.isEmpty || !attachments.isEmpty else { return }
-            let content = draft.clean.isEmpty ? String(localized:"Describe the attachment.") : draft.clean
+            let content = draft.clean.isEmpty ? Language.text("Describe the attachment.") : draft.clean
             lines.append(Line(user: true, text: content, files: attachments))
             attachments = []
             draft = ""
@@ -166,7 +167,7 @@ final class ChatSession {
                 let i = lines.count - 1
                 if index > 0 {
                     lines[i] = Line(id:id,user:false,text:"",model:candidate.name)
-                    notice = String(localized:"Retrying with \(candidate.name)")
+                    notice = Language.text("Retrying with \(candidate.name)")
                 }
                 let start = Date()
                 started = start
@@ -178,7 +179,7 @@ final class ChatSession {
                     lines[i].duration = Date().timeIntervalSince(start)
                     notice = ""
                     db?.insert(UsageRecord(lines[i]))
-                    do { try db?.save() } catch { notice = String(localized:"Could not save statistics.") }
+                    do { try db?.save() } catch { notice = Language.text("Could not save statistics.") }
                     break
                 } catch {
                     guard pending == id else { return }

@@ -69,6 +69,13 @@ private struct CopyButton: View {
 }
 
 extension Color {
-    static let copper = Color(red:0.71, green:0.36, blue:0.19)
+    static let canvas = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red:0.105,green:0.098,blue:0.09,alpha:1) :
+            UIColor(red:0.977,green:0.972,blue:0.961,alpha:1)
+    })
+    static let copper = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red:0.89,green:0.58,blue:0.37,alpha:1) :
+            UIColor(red:0.64,green:0.30,blue:0.15,alpha:1)
+    })
     static let quiet = Color.primary.opacity(0.065)
 }

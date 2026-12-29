@@ -46,7 +46,7 @@ struct MarkdownExport: Transferable {
 
     init(_ title: String, _ lines: [Line]) {
         let content = lines.map { line in
-            let speaker = line.user ? String(localized:"You") : line.model
+            let speaker = line.user ? Language.text("You") : line.model
             return "## \(speaker)\n\n\(line.text)"
         }.joined(separator:"\n\n")
         body = "# \(title)\n\n\(content)\n"

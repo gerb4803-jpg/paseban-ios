@@ -9,8 +9,8 @@ enum ImportFailure: LocalizedError {
     case corrupt, tooLarge
     var errorDescription: String? {
         switch self {
-        case .corrupt: String(localized:"Could not open the file. Choose a readable image or unlocked PDF.")
-        case .tooLarge: String(localized:"Split the file first. A message can include up to 12 images, 20 MB of image data and 200,000 characters of PDF text.")
+        case .corrupt: Language.text("Could not open the file. Choose a readable image or unlocked PDF.")
+        case .tooLarge: Language.text("Split the file first. A message can include up to 12 images, 20 MB of image data and 200,000 characters of PDF text.")
         }
     }
 }
@@ -92,7 +92,7 @@ struct AttachButton: View {
             load {
                 guard let data = try await photo.loadTransferable(type:Data.self) else { throw ImportFailure.corrupt }
                 return try await Task.detached(priority:.userInitiated) {
-                    try MediaReader.photo(data,name:String(localized:"Photo"))
+                    try MediaReader.photo(data,name:Language.text("Photo"))
                 }.value
             }
             self.photo = nil
@@ -185,7 +185,7 @@ struct OutputImage: View {
             guard UIImage(data:raw) != nil else { throw ClientError.invalidResponse }
             download = raw
             status = ""
-        } catch { status = String(localized:"Unable to display this image.") }
+        } catch { status = Language.text("Unable to display this image.") }
     }
 
     private func save(_ data:Data) async {
@@ -193,14 +193,14 @@ struct OutputImage: View {
         defer { working = false }
         let permission = await PHPhotoLibrary.requestAuthorization(for:.addOnly)
         guard permission == .authorized || permission == .limited else {
-            status = String(localized:"Allow adding photos in iPhone Settings.")
+            status = Language.text("Allow adding photos in iPhone Settings.")
             return
         }
         do {
             try await PHPhotoLibrary.shared().performChanges {
                 PHAssetCreationRequest.forAsset().addResource(with:.photo,data:data,options:nil)
             }
-            status = String(localized:"Saved to Photos")
-        } catch { status = String(localized:"Could not save image.") }
+            status = Language.text("Saved to Photos")
+        } catch { status = Language.text("Could not save image.") }
     }
 }

@@ -59,7 +59,7 @@ struct ModelsView: View {
                     do {
                         let provider = try Registry.make(service.adapter, service.address, Vault.read(service.uuid))
                         try await provider.test(model.code)
-                        status = String(localized: "Connected to \(model.code)")
+                        status = Language.text("Connected to \(model.code)")
                     } catch { status = errorText(error) }
                 }
             }.disabled(testing != nil)

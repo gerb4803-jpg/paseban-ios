@@ -1,8 +1,46 @@
 import Foundation
+import SwiftData
 
 @main
 struct StreamTests {
-    static func main() throws {
+    @MainActor static func main() throws {
+        let config = ModelConfiguration(isStoredInMemoryOnly:true)
+        let container = try ModelContainer(for:Service.self,Engine.self,Conversation.self,Persona.self,UsageRecord.self,configurations:config)
+        let db = container.mainContext
+        let service = Service("Test","https://example.com/v1")
+        db.insert(service)
+        let engine = Engine("test",service:service)
+        db.insert(engine)
+        precondition(Target(engine) == nil)
+        engine.enabled = true
+        try db.save()
+        precondition(Target(engine)?.code == "test")
+        precondition(service.engines.count == 1)
+        let persona = Persona("Brief","Keep it short.")
+        db.insert(persona)
+        let chat = ChatSession()
+        chat.db = db
+        chat.persona = persona.uuid
+        chat.instructions = "In Indonesian."
+        chat.lines = [Line(user:true,text:"What is a triangle?"),Line(user:false,text:"Three sides.",model:"test",input:8,output:3,duration:0.5)]
+        chat.persist()
+        let rows = try db.fetch(FetchDescriptor<Conversation>())
+        precondition(rows.count == 1 && rows[0].searchable.contains("triangle"))
+        let reopened = ChatSession()
+        reopened.db = db
+        reopened.open(rows[0])
+        precondition(reopened.lines == chat.lines)
+        precondition(reopened.system.contains("Keep it short.") && reopened.system.contains("In Indonesian."))
+        let exported = MarkdownExport(rows[0].title,reopened.lines).body
+        precondition(exported.contains("Three sides.") && !exported.contains("Keep it short."))
+        let last = reopened.lines[1]
+        db.insert(UsageRecord(last))
+        try db.save()
+        let stats = try db.fetch(FetchDescriptor<UsageRecord>())
+        precondition(stats.first?.output == 3)
+        reopened.pending = last.id
+        reopened.stop()
+        precondition(reopened.pending == nil && reopened.lines.last?.issue != nil)
         var parser = EventParser()
         precondition(parser.consume(": ping") == nil)
         precondition(parser.consume("event: message") == nil)
