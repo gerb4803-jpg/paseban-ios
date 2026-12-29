@@ -7,11 +7,25 @@
 
 /* Begin PBXBuildFile section */
 		ABC100000000000000000001 /* PasebanApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC100000000000000000002 /* PasebanApp.swift */; };
+		B00000000000000000000000 = {isa = PBXBuildFile; fileRef = C00000000000000000000000; };
+		B00000000000000000000001 = {isa = PBXBuildFile; fileRef = C00000000000000000000001; };
+		B00000000000000000000002 = {isa = PBXBuildFile; fileRef = C00000000000000000000002; };
+		B00000000000000000000003 = {isa = PBXBuildFile; fileRef = C00000000000000000000003; };
+		B00000000000000000000004 = {isa = PBXBuildFile; fileRef = C00000000000000000000004; };
+		B00000000000000000000005 = {isa = PBXBuildFile; fileRef = C00000000000000000000005; };
+		B00000000000000000000006 = {isa = PBXBuildFile; fileRef = C00000000000000000000006; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		ABC100000000000000000002 /* PasebanApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasebanApp.swift; sourceTree = "<group>"; };
 		ABC100000000000000000003 /* Paseban.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Paseban.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00000000000000000000000 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Data/Models.swift"; sourceTree = "<group>"; };
+		C00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Features/Providers/ModelsView.swift"; sourceTree = "<group>"; };
+		C00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Features/Providers/ProvidersView.swift"; sourceTree = "<group>"; };
+		C00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Features/Settings/SettingsView.swift"; sourceTree = "<group>"; };
+		C00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Providers/ChatProvider.swift"; sourceTree = "<group>"; };
+		C00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Providers/Transport.swift"; sourceTree = "<group>"; };
+		C00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Secure/Vault.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -34,7 +48,7 @@
 		};
 		ABC100000000000000000006 /* Paseban */ = {
 			isa = PBXGroup;
-			children = (ABC100000000000000000002 /* PasebanApp.swift */,);
+			children = (ABC100000000000000000002 /* PasebanApp.swift */, C00000000000000000000006, C00000000000000000000005, C00000000000000000000004, C00000000000000000000003, C00000000000000000000002, C00000000000000000000001, C00000000000000000000000,);
 			path = Paseban;
 			sourceTree = "<group>";
 		};
@@ -72,7 +86,7 @@
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base,);
+			knownRegions = (en, Base, id, jv,);
 			mainGroup = ABC100000000000000000005;
 			productRefGroup = ABC100000000000000000007;
 			projectDirPath = "";
@@ -94,7 +108,7 @@
 		ABC10000000000000000000A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (ABC100000000000000000001 /* PasebanApp.swift in Sources */,);
+			files = (B00000000000000000000006, B00000000000000000000005, B00000000000000000000004, B00000000000000000000003, B00000000000000000000002, B00000000000000000000001, B00000000000000000000000, ABC100000000000000000001 /* PasebanApp.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -132,14 +146,15 @@
 		ABC10000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 200;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Paseban/Resources/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Paseban;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = id.paseban.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = NO;
@@ -154,14 +169,15 @@
 		ABC10000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 200;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Paseban/Resources/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Paseban;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 0.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = id.paseban.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = NO;
