@@ -1,0 +1,65 @@
+import SwiftUI
+import MarkdownUI
+
+struct ReplyView: View {
+    let line: Line
+    let streaming: Bool
+    let regenerate: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(line.model).font(.caption).foregroundStyle(.secondary)
+            if streaming && line.text.isEmpty { ProgressView() }
+            if !line.text.isEmpty {
+                Markdown(line.text)
+                    .markdownImageProvider(.asset)
+                    .markdownInlineImageProvider(.asset)
+                    .markdownTextStyle(\.link) { ForegroundColor(.copper) }
+                    .markdownBlockStyle(\.codeBlock) { code in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack {
+                                Text(code.language ?? "").font(.caption.monospaced())
+                                Spacer()
+                                CopyButton(text: code.content)
+                            }
+                            ScrollView(.horizontal) {
+                                code.label.font(.system(.callout, design: .monospaced))
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                        }.padding(12).background(Color.quiet, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .textSelection(.enabled)
+                    .environment(\.openURL, OpenURLAction { url in
+                        guard ["http","https"].contains(url.scheme?.lowercased() ?? "") else { return .discarded }
+                        return .systemAction
+                    })
+            }
+            if let issue = line.issue { Text(issue).font(.callout).foregroundStyle(.secondary) }
+            if !streaming {
+                HStack(spacing: 20) {
+                    if !line.text.isEmpty { CopyButton(text: line.text) }
+                    if let regenerate {
+                        Button("Regenerate", systemImage:"arrow.clockwise", action:regenerate).labelStyle(.iconOnly)
+                    }
+                }.foregroundStyle(.secondary).font(.subheadline)
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct CopyButton: View {
+    let text: String
+    @State private var copied = false
+    var body: some View {
+        Button("Copy", systemImage: copied ? "checkmark" : "doc.on.doc") {
+            UIPasteboard.general.string = text
+            copied = true
+            Task { try? await Task.sleep(for:.seconds(1.5)); copied = false }
+        }.labelStyle(.iconOnly)
+    }
+}
+
+extension Color {
+    static let copper = Color(red:0.71, green:0.36, blue:0.19)
+    static let quiet = Color.primary.opacity(0.065)
+}

@@ -14,7 +14,7 @@ struct RootView: View {
     @State private var failed = false
 
     var body: some View {
-        NavigationStack { SettingsView() }
+        ChatView()
             .task { do { try Presets.install(in: db) } catch { failed = true } }
             .alert("Could not save providers", isPresented: $failed) { Button("OK") {} }
     }

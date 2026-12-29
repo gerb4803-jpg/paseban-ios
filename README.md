@@ -1,8 +1,8 @@
 # Paseban iOS
 
-Native iPhone client • iOS 17+ • Swift 6 • 0.2.0
+Native iPhone client • iOS 17+ • Swift 6 • 0.3.0
 
-Open Settings → Providers and models. Choose a preset or add an endpoint. Save and fetch models, then enable the ones you want. A model test sends a short prompt to the selected service. Local HTTP is limited to keyless LAN connections.
+Select an enabled model to chat. Stop a stream or regenerate the last reply. Add providers in Settings. Prompts go directly to the selected provider.
 
 ## Build on GitHub
 
@@ -10,7 +10,7 @@ Use a dedicated iOS repository with these files at its root. Include the hidden 
 
 1. The macOS job selects the latest stable installed Xcode, runs the packaging tests, and archives the shared Paseban scheme with signing disabled.
 2. The packaging script checks the arm64 executable, bundle metadata, absence of signing material, and ZIP layout. The archive must contain `Payload/Paseban.app`.
-3. A separate release job publishes the verified IPA under the version taken from the app. Open the job summary for the direct download or go to **Releases → v0.2.0 → Paseban-0.2.0.ipa**. A private repository requires GitHub access to download.
+3. A separate release job publishes the verified IPA under the version taken from the app. Open the job summary for the direct download or go to **Releases → v0.3.0 → Paseban-0.3.0.ipa**. A private repository requires GitHub access to download.
 4. For a different release commit, update both target configurations’ `MARKETING_VERSION` and increment `CURRENT_PROJECT_VERSION`. The workflow will not replace a tag from a different revision.
 
 GitHub Actions must be enabled and the release job must be allowed to write repository contents. The workflow uses GitHub’s temporary token. The Xcode selection action runs only in CI.
@@ -31,3 +31,7 @@ bash ci/package.sh "$out/Paseban.xcarchive" "$out/package"
 ```
 
 The project uses Swift 6 and bundle identifier `id.paseban.ios`.
+
+## Markdown rendering
+
+Swift Package Manager resolves MarkdownUI 2.4.1 for GitHub Flavored Markdown tables, nested blocks, task lists and copyable code. SwiftUI Text alone only handles inline Markdown. Remote Markdown images are disabled to prevent unsolicited network requests.

@@ -47,6 +47,7 @@ protocol ChatProvider: Sendable {
     init(_ endpoint: Endpoint)
     func models() async throws -> [Listing]
     func test(_ code: String) async throws
+    func stream(_ input: Prompt, emit: @Sendable (Chunk) async -> Void) async throws
 }
 
 enum Registry {

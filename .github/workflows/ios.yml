@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   archive:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 25
     outputs:
       version: ${{ steps.package.outputs.version }}
@@ -25,6 +25,10 @@ jobs:
           xcode-version: latest-stable
       - name: Test packaging checks
         run: python3 -m unittest discover -s ci -v
+      - name: Test provider parsing without credentials
+        run: |
+          xcrun swiftc -swift-version 6 Paseban/Providers/*.swift ci/StreamTests.swift -o "$RUNNER_TEMP/stream-tests"
+          "$RUNNER_TEMP/stream-tests"
       - name: Archive for iPhone without signing
         shell: bash
         run: |
