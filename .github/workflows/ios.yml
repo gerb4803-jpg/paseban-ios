@@ -1,0 +1,97 @@
+name: Paseban iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+      - name: Test packaging checks
+        run: python3 -m unittest discover -s ci -v
+      - name: Archive for iPhone without signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun swift --version
+          xcodebuild archive \
+            -project Paseban.xcodeproj \
+            -scheme Paseban \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Paseban.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Verify and package the unsigned app
+        id: package
+        shell: bash
+        run: bash ci/package.sh "$RUNNER_TEMP/Paseban.xcarchive" "$RUNNER_TEMP/package"
+      - name: Keep the verified IPA
+        id: upload
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Paseban-${{ steps.package.outputs.version }}-unsigned
+          path: ${{ runner.temp }}/package/Paseban-${{ steps.package.outputs.version }}.ipa
+          compression-level: 0
+          if-no-files-found: error
+
+  release:
+    needs: archive
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: paseban-ios-release-${{ needs.archive.outputs.version }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          artifact-ids: ${{ needs.archive.outputs.artifact }}
+          merge-multiple: true
+      - name: Publish a versioned GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.archive.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          asset="Paseban-$VERSION.ipa"
+          test -s "$asset"
+          # Never overwrite a different build or attach an IPA to an unrelated tag.
+          target=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
+            --jq ".[] | select(.ref == \"refs/tags/$tag\") | .object.sha")
+          if [[ -z "$target" ]]; then
+            gh release create "$tag" "$asset" --target "$GITHUB_SHA" \
+              --title "Paseban iOS $VERSION" \
+              --notes "Unsigned iPhone build for iOS 17 and later. Sign with Sideloadly before installing."
+          elif [[ "$target" == "$GITHUB_SHA" ]]; then
+            echo "Checking the release from the previous run."
+          else
+            echo "::error::$tag already exists on another revision. Bump MARKETING_VERSION."
+            exit 1
+          fi
+          url=$(gh release view "$tag" --json assets,isDraft \
+            --jq "select(.isDraft == false) | .assets[] | select(.name == \"$asset\" and .size > 0) | .url")
+          test -n "$url"
+          printf '[Download %s](%s)\n' "$asset" "$url" >> "$GITHUB_STEP_SUMMARY"
