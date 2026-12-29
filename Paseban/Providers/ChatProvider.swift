@@ -32,12 +32,12 @@ struct Listing: Sendable {
             }
         }
         var result: [Capability] = []
-        if input.contains("image") || has("vision","image_input") { result.append(.vision) }
+        if id.hasPrefix("gpt-image-") || input.contains("image") || has("vision","image_input") { result.append(.vision) }
         if input.contains("audio") || output.contains("audio") || has("audio") { result.append(.audio) }
         if input.contains("file") || has("file","pdf_input","document") { result.append(.file) }
         if has("thinking","reasoning","reasoning_effort","reasoning_efforts") { result.append(.reasoning) }
         if has("tools","function_calling","tool_choice") { result.append(.tools) }
-        if output.contains("image") || has("image_output","image_generation") { result.append(.imageOutput) }
+        if output.contains("image") || has("image_output","image_generation") || id.hasPrefix("gpt-image-") || id.hasPrefix("dall-e-") { result.append(.imageOutput) }
         flags = result.map(\.rawValue)
     }
 }

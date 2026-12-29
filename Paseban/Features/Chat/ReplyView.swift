@@ -34,6 +34,12 @@ struct ReplyView: View {
                         return .systemAction
                     })
             }
+            ForEach(Array((line.images ?? []).enumerated()),id:\.offset) { _, data in
+                OutputImage(bytes:data,url:nil)
+            }
+            ForEach(line.remoteImages ?? [],id:\.self) { url in
+                OutputImage(bytes:nil,url:url)
+            }
             if let issue = line.issue { Text(issue).font(.callout).foregroundStyle(.secondary) }
             if !streaming {
                 HStack(spacing: 20) {

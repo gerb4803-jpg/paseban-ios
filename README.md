@@ -1,8 +1,8 @@
 # Paseban iOS
 
-Native iPhone client • iOS 17+ • Swift 6 • 0.4.0
+Native iPhone client • iOS 17+ • Swift 6 • 0.5.0
 
-Open the drawer for recent conversations and searchable history. The overflow menu edits chat instructions and shares a Markdown transcript. Settings manages personas and notes. Titles are generated locally from the first prompt.
+Attach photos or PDF files in the composer. Scanned PDFs require a vision model. If a provider omits capabilities you can set them in Manage models. A message accepts up to 12 images, 20 MB of converted image data and 200,000 extracted characters. The file reader limits individual files to 64 MB. The provider may impose smaller limits. Use Save to Photos for image results.
 
 ## Build on GitHub
 
@@ -10,7 +10,7 @@ Use a dedicated iOS repository with these files at its root. Include the hidden 
 
 1. The macOS job selects the latest stable installed Xcode, runs the packaging tests, and archives the shared Paseban scheme with signing disabled.
 2. The packaging script checks the arm64 executable, bundle metadata, absence of signing material, and ZIP layout. The archive must contain `Payload/Paseban.app`.
-3. A separate release job publishes the verified IPA under the version taken from the app. Open the job summary for the direct download or go to **Releases → v0.4.0 → Paseban-0.4.0.ipa**. A private repository requires GitHub access to download.
+3. A separate release job publishes the verified IPA under the version taken from the app. Open the job summary for the direct download or go to **Releases → v0.5.0 → Paseban-0.5.0.ipa**. A private repository requires GitHub access to download.
 4. For a different release commit, update both target configurations’ `MARKETING_VERSION` and increment `CURRENT_PROJECT_VERSION`. The workflow will not replace a tag from a different revision.
 
 GitHub Actions must be enabled and the release job must be allowed to write repository contents. The workflow uses GitHub’s temporary token. The Xcode selection action runs only in CI.

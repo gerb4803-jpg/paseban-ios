@@ -3,21 +3,23 @@ import Foundation
 struct Turn: Sendable {
     var role: String
     var text: String
+    var files: [Attachment] = []
 }
 
 struct Prompt: Sendable {
     var model: String
     var messages: [Turn]
     var system: String = ""
-    var chat: [Object] {
-        var all = messages.map { ["role": $0.role, "content": $0.text] as Object }
+    var imageOutput = false
+    func chat(ollama: Bool = false) -> [Object] {
+        var all = messages.map { ollama ? $0.ollama() : $0.openAI() }
         if !system.isEmpty { all.insert(["role":"system","content":system], at:0) }
         return all
     }
 }
 
 enum Chunk: Sendable, Equatable {
-    case text(String), usage(Int?, Int?), done
+    case text(String), image(Data), remote(URL), usage(Int?, Int?), done
 }
 
 struct EventParser {
@@ -67,6 +69,8 @@ extension Endpoint {
                   json["error"] == nil else { throw ClientError.invalidResponse }
             for event in try decode(json) {
                 if case .text(let value) = event, !value.isEmpty { visible = true }
+                if case .image = event { visible = true }
+                if case .remote = event { visible = true }
                 if case .done = event { ended = true }
                 else { await emit(event) }
             }
@@ -83,9 +87,11 @@ extension OpenAICompatProvider {
         var result: [Chunk] = []
         if let choice = (json["choices"] as? [Object])?.first {
             if choice["finish_reason"] as? String == "error" { throw ClientError.invalidResponse }
-            let delta = choice["delta"] as? Object ?? [:]
+            let delta = (choice["delta"] ?? choice["message"]) as? Object ?? [:]
+            result += ImageResponse.chunks(delta["images"] as? [Object] ?? [])
             if let text = delta["content"] as? String { result.append(.text(text)) }
             if let parts = delta["content"] as? [Object] {
+                result += ImageResponse.chunks(parts.filter { ($0["type"] as? String)?.contains("image") == true })
                 for item in parts { if let text = item["text"] as? String { result.append(.text(text)) } }
             }
         }
@@ -96,8 +102,13 @@ extension OpenAICompatProvider {
     }
 
     func stream(_ input: Prompt, emit: @Sendable (Chunk) async -> Void) async throws {
-        var body: Object = ["model":input.model, "messages":input.chat, "stream":true,
+        if input.model.hasPrefix("gpt-image-") || input.model.hasPrefix("dall-e-") {
+            try await generate(input, emit:emit)
+            return
+        }
+        var body: Object = ["model":input.model, "messages":input.chat(), "stream":true,
                             "stream_options":["include_usage":true]]
+        if input.imageOutput { body["modalities"] = ["image","text"] }
         do {
             try await Endpoint.read(api.request("chat/completions",body), sse:true, decode:Self.decode, emit:emit)
         } catch ClientError.http(let code) where code == 400 || code == 422 {
@@ -111,6 +122,7 @@ extension OllamaProvider {
     static func decode(_ json: Object) -> [Chunk] {
         var result: [Chunk] = []
         if let text = (json["message"] as? Object)?["content"] as? String { result.append(.text(text)) }
+        if let value = json["image"] as? String, let image = ImageResponse.decode(value) { result.append(image) }
         if json["done"] as? Bool == true {
             result.append(.usage(json["prompt_eval_count"] as? Int,json["eval_count"] as? Int))
             result.append(.done)
@@ -119,7 +131,7 @@ extension OllamaProvider {
     }
 
     func stream(_ input: Prompt, emit: @Sendable (Chunk) async -> Void) async throws {
-        let body: Object = ["model":input.model, "messages":input.chat, "stream":true]
+        let body: Object = ["model":input.model, "messages":input.chat(ollama:true), "stream":true]
         try await Endpoint.read(api.request("chat",body), sse:false, decode:Self.decode, emit:emit)
     }
 }
@@ -136,7 +148,7 @@ extension AnthropicProvider {
     }
 
     func stream(_ input: Prompt, emit: @Sendable (Chunk) async -> Void) async throws {
-        var body: Object = ["model":input.model,"messages":input.chat.filter { $0["role"] as? String != "system" },
+        var body: Object = ["model":input.model,"messages":input.messages.map { $0.anthropic() },
                             "max_tokens":4096,"stream":true]
         if !input.system.isEmpty { body["system"] = input.system }
         try await Endpoint.read(api.request("messages",body,claude:true), sse:true, decode:Self.decode, emit:emit)

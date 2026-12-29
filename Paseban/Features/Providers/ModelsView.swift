@@ -82,6 +82,17 @@ private struct ModelRow: View {
             HStack {
                 Button("Test model", action: test).buttonStyle(.borderless)
                 if loading { ProgressView() }
+                Spacer()
+                Menu("Capabilities") {
+                    ForEach(Capability.allCases,id:\.self) { flag in
+                        Toggle(flag.title,isOn:Binding(
+                            get: { model.flags.contains(flag.rawValue) },
+                            set: { active in
+                                model.flags.removeAll { $0 == flag.rawValue }
+                                if active { model.flags.append(flag.rawValue) }
+                            }))
+                    }
+                }
             }.font(.footnote)
         }.padding(.vertical, 4)
     }

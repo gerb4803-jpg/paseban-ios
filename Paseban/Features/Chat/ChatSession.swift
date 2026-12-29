@@ -6,6 +6,9 @@ struct Line: Identifiable, Codable, Equatable {
     var user: Bool
     var text: String
     var model = ""
+    var files: [Attachment]?
+    var images: [Data]?
+    var remoteImages: [URL]?
     var issue: String?
     var input: Int?
     var output: Int?
@@ -42,6 +45,7 @@ struct Target: Identifiable, Sendable {
 final class ChatSession {
     var lines: [Line] = []
     var draft = ""
+    var attachments: [Attachment] = []
     var pending: UUID?
     var notice = ""
     private var task: Task<Void,Never>?
@@ -94,6 +98,7 @@ final class ChatSession {
         conversation = nil
         persona = nil
         instructions = ""
+        attachments = []
         lines = []
         draft = ""
         notice = ""
@@ -113,17 +118,24 @@ final class ChatSession {
     func send(to target: Target?, regenerate: Bool = false) {
         guard pending == nil else { return }
         guard let target else { notice = ClientError.noModel.localizedDescription; return }
+        let inputs = regenerate ? (lines.dropLast().last?.files ?? []) : attachments
+        if inputs.contains(where: { !$0.images.isEmpty }) && !target.flags.contains("vision") {
+            notice = String(localized:"Choose a vision model. If the provider omits capabilities, mark Vision in Manage models.")
+            return
+        }
         if regenerate {
             guard lines.last?.user == false else { return }
             lines.removeLast()
         } else {
-            guard !draft.clean.isEmpty else { return }
-            lines.append(Line(user: true, text: draft.clean))
+            guard !draft.clean.isEmpty || !attachments.isEmpty else { return }
+            let content = draft.clean.isEmpty ? String(localized:"Describe the attachment.") : draft.clean
+            lines.append(Line(user: true, text: content, files: attachments))
+            attachments = []
             draft = ""
         }
         notice = ""
         let messages = lines.filter { !$0.text.isEmpty }.map {
-            Turn(role: $0.user ? "user" : "assistant", text: $0.text)
+            Turn(role: $0.user ? "user" : "assistant", text: $0.text, files:$0.files ?? [])
         }
         let answer = Line(user: false, text: "", model: target.name)
         let id = answer.id
@@ -134,7 +146,7 @@ final class ChatSession {
         task = Task {
             let start = Date()
             do {
-                try await target.run(Prompt(model: target.code, messages: messages, system: context)) { chunk in
+                try await target.run(Prompt(model: target.code, messages: messages, system: context, imageOutput:target.flags.contains("imageOutput"))) { chunk in
                     await self.receive(chunk, for: id)
                 }
             } catch {
@@ -155,6 +167,12 @@ final class ChatSession {
         case .usage(let input, let output):
             if let input { lines[i].input = input }
             if let output { lines[i].output = output }
+        case .image(let data):
+            if lines[i].images == nil { lines[i].images = [] }
+            lines[i].images?.append(data)
+        case .remote(let url):
+            if lines[i].remoteImages == nil { lines[i].remoteImages = [] }
+            lines[i].remoteImages?.append(url)
         case .done: break
         }
     }

@@ -143,6 +143,7 @@ struct ChatView: View {
                 LazyVStack(spacing: 22) {
                     ForEach(chat.lines) { line in
                         if line.user {
+                            if let files = line.files, !files.isEmpty { FileStrip(items:files) }
                             Text(line.text).textSelection(.enabled).padding(.horizontal,16).padding(.vertical,12)
                                 .background(Color.quiet,in: RoundedRectangle(cornerRadius:20))
                                 .padding(.leading,42).frame(maxWidth:.infinity,alignment:.trailing)
@@ -163,8 +164,16 @@ struct ChatView: View {
 
     private var composer: some View {
         VStack {
+            if !chat.attachments.isEmpty {
+                FileStrip(items:chat.attachments) { id in chat.attachments.removeAll { $0.id == id } }
+                if chat.attachments.contains(where: { !$0.images.isEmpty }) && target?.flags.contains("vision") != true {
+                    Button("Choose a vision model",systemImage:"eye") { choosing = true }
+                        .font(.footnote)
+                }
+            }
             if !chat.notice.isEmpty { Text(chat.notice).font(.footnote) }
             HStack(alignment:.bottom, spacing:8) {
+                AttachButton(chat:chat)
                 TextField("Message",text:$chat.draft,axis:.vertical)
                     .lineLimit(1...6).focused($typing).padding(.vertical,9).padding(.leading,10)
                 if chat.pending == nil {
@@ -173,7 +182,7 @@ struct ChatView: View {
                     } label: {
                         Image(systemName:"arrow.up").font(.headline).foregroundStyle(.white)
                             .frame(width:40,height:40).background(Color.copper,in:Circle())
-                    }.accessibilityLabel("Send").disabled(chat.draft.clean.isEmpty)
+                    }.accessibilityLabel("Send").disabled(chat.draft.clean.isEmpty && chat.attachments.isEmpty)
                 } else {
                     Button("Stop",systemImage:"stop.circle.fill") { chat.stop() }
                         .labelStyle(.iconOnly).font(.largeTitle).frame(width:40,height:40)
