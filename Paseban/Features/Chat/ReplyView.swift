@@ -41,6 +41,9 @@ struct ReplyView: View {
                 OutputImage(bytes:nil,url:url)
             }
             if let issue = line.issue { Text(issue).font(.callout).foregroundStyle(.secondary) }
+            if !streaming, let seconds = line.duration {
+                Metrics(input:line.input.map { String($0) } ?? "—",output:line.output.map { String($0) } ?? "—",seconds:seconds)
+            }
             if !streaming {
                 HStack(spacing: 20) {
                     if !line.text.isEmpty { CopyButton(text: line.text) }

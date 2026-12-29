@@ -8,6 +8,7 @@ struct ChatView: View {
     @Environment(\.modelContext) private var db
     @Environment(\.scenePhase) private var phase
     @Query(sort:\Conversation.modified, order:.reverse) private var history: [Conversation]
+    @State private var compare = false
     @State private var showHistory = false
     @State private var instructions = false
     @State private var drawer = false
@@ -34,6 +35,7 @@ struct ChatView: View {
         }
         .onAppear { chat.db = db }
         .onChange(of: phase) { if phase == .background { chat.persist() } }
+        .sheet(isPresented:$compare) { CompareView() }
         .sheet(isPresented:$showHistory) { HistoryView(chat:chat) }
         .sheet(isPresented:$instructions) { PromptView(chat:chat) }
         .animation(.easeInOut(duration:0.2), value: drawer)
@@ -81,6 +83,7 @@ struct ChatView: View {
             Button("New chat", systemImage:"square.and.pencil") { chat.clear() }
                 .labelStyle(.iconOnly).frame(width:44,height:44)
             Menu {
+                Button("Compare",systemImage:"rectangle.split.2x1") { compare = true }
                 Button("Chat instructions",systemImage:"text.bubble") { instructions = true }
                 if let conversation = chat.conversation {
                     ShareLink(item:MarkdownExport(conversation.title,chat.lines),

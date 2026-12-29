@@ -5,7 +5,7 @@ import SwiftData
 struct PasebanApp: App {
     var body: some Scene {
         WindowGroup { RootView() }
-            .modelContainer(for: [Service.self, Engine.self, Conversation.self, Persona.self])
+            .modelContainer(for: [Service.self, Engine.self, Conversation.self, Persona.self, UsageRecord.self])
     }
 }
 

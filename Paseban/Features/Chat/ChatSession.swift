@@ -50,7 +50,21 @@ final class ChatSession {
     var notice = ""
     private var task: Task<Void,Never>?
 
+    var comparing = false
     var db: ModelContext?
+    private var started: Date?
+    private func chain(after first: Target, needsVision: Bool) -> [Target] {
+        guard !comparing, let db, let saved = UserDefaults.standard.string(forKey:"fallbackIDs"),
+              !saved.isEmpty, let all = try? db.fetch(FetchDescriptor<Engine>()) else { return [first] }
+        var result = [first]
+        for id in saved.split(separator:",") {
+            guard let engine = all.first(where: { $0.uuid.uuidString == String(id) }),
+                  let next = Target(engine), !result.contains(where:{ $0.id == next.id }),
+                  !needsVision || next.flags.contains("vision") else { continue }
+            result.append(next)
+        }
+        return result
+    }
     var conversation: Conversation?
     var persona: UUID?
     var instructions = ""
@@ -64,7 +78,7 @@ final class ChatSession {
     }
 
     func persist() {
-        guard let db, let first = lines.first else { return }
+        guard !comparing, let db, let first = lines.first else { return }
         do {
             let data = try JSONEncoder().encode(lines)
             let seed = first.text.split(whereSeparator: { $0.isWhitespace }).prefix(10).joined(separator:" ")
@@ -108,6 +122,7 @@ final class ChatSession {
         guard pending != nil else { return }
         task?.cancel()
         if let pending, let i = lines.firstIndex(where: { $0.id == pending }) {
+            lines[i].duration = started.map { Date().timeIntervalSince($0) }
             lines[i].issue = String(localized: "Stopped")
         }
         pending = nil
@@ -143,17 +158,38 @@ final class ChatSession {
         persist()
         lines.append(answer)
         pending = id
+        let vision = messages.contains { $0.files.contains { !$0.images.isEmpty } }
+        let options = chain(after:target,needsVision:vision)
         task = Task {
-            let start = Date()
-            do {
-                try await target.run(Prompt(model: target.code, messages: messages, system: context, imageOutput:target.flags.contains("imageOutput"))) { chunk in
-                    await self.receive(chunk, for: id)
+            for (index,candidate) in options.enumerated() {
+                guard pending == id, !Task.isCancelled else { return }
+                let i = lines.count - 1
+                if index > 0 {
+                    lines[i] = Line(id:id,user:false,text:"",model:candidate.name)
+                    notice = String(localized:"Retrying with \(candidate.name)")
                 }
-            } catch {
-                if pending == id { lines[lines.count-1].issue = errorText(error) }
+                let start = Date()
+                started = start
+                do {
+                    let prompt = Prompt(model:candidate.code, messages:messages,system:context,
+                                        imageOutput:candidate.flags.contains("imageOutput"))
+                    try await candidate.run(prompt) { chunk in await self.receive(chunk, for:id) }
+                    guard pending == id else { return }
+                    lines[i].duration = Date().timeIntervalSince(start)
+                    notice = ""
+                    db?.insert(UsageRecord(lines[i]))
+                    do { try db?.save() } catch { notice = String(localized:"Could not save statistics.") }
+                    break
+                } catch {
+                    guard pending == id else { return }
+                    if index + 1 == options.count {
+                        lines[i].issue = errorText(error)
+                        lines[i].duration = Date().timeIntervalSince(start)
+                        notice = ""
+                    }
+                }
             }
             guard pending == id else { return }
-            lines[lines.count-1].duration = Date().timeIntervalSince(start)
             pending = nil
             task = nil
             persist()
