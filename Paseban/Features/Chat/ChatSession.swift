@@ -46,20 +46,68 @@ final class ChatSession {
     var notice = ""
     private var task: Task<Void,Never>?
 
+    var db: ModelContext?
+    var conversation: Conversation?
+    var persona: UUID?
+    var instructions = ""
+
+    var system: String {
+        let people = try? db?.fetch(FetchDescriptor<Persona>())
+        let role = people?.first(where: { $0.uuid == persona })?.prompt ?? ""
+        let notes = UserDefaults.standard.string(forKey: "notes")?.clean ?? ""
+        return [role, instructions.clean, notes.isEmpty ? "" : "User context:\n" + notes]
+            .filter { !$0.isEmpty }.joined(separator:"\n\n")
+    }
+
+    func persist() {
+        guard let db, let first = lines.first else { return }
+        do {
+            let data = try JSONEncoder().encode(lines)
+            let seed = first.text.split(whereSeparator: { $0.isWhitespace }).prefix(10).joined(separator:" ")
+            let title = seed.isEmpty ? String(localized:"New chat") : String(seed.prefix(68)) + (first.text.count > 68 ? "…" : "")
+            let row = conversation ?? Conversation(title:title)
+            if conversation == nil { db.insert(row); conversation = row }
+            if row.transcript == data && row.persona == persona && row.instructions == instructions { return }
+            row.transcript = data
+            row.searchable = lines.map(\.text).joined(separator:"\n")
+            row.modified = Date()
+            row.persona = persona
+            row.instructions = instructions
+            try db.save()
+        } catch { notice = String(localized:"Could not save this conversation.") }
+    }
+
+    func open(_ row: Conversation) {
+        do {
+            if row.uuid == conversation?.uuid { return }
+            let saved = try JSONDecoder().decode([Line].self,from:row.transcript)
+            clear()
+            conversation = row
+            persona = row.persona
+            instructions = row.instructions
+            lines = saved
+        } catch { notice = String(localized:"Could not read this conversation.") }
+    }
+
     func clear() {
         stop()
+        conversation = nil
+        persona = nil
+        instructions = ""
         lines = []
         draft = ""
         notice = ""
     }
 
     func stop() {
+        guard pending != nil else { return }
         task?.cancel()
         if let pending, let i = lines.firstIndex(where: { $0.id == pending }) {
             lines[i].issue = String(localized: "Stopped")
         }
         pending = nil
         task = nil
+        persist()
     }
 
     func send(to target: Target?, regenerate: Bool = false) {
@@ -79,12 +127,14 @@ final class ChatSession {
         }
         let answer = Line(user: false, text: "", model: target.name)
         let id = answer.id
+        let context = system
+        persist()
         lines.append(answer)
         pending = id
         task = Task {
             let start = Date()
             do {
-                try await target.run(Prompt(model: target.code, messages: messages)) { chunk in
+                try await target.run(Prompt(model: target.code, messages: messages, system: context)) { chunk in
                     await self.receive(chunk, for: id)
                 }
             } catch {
@@ -94,6 +144,7 @@ final class ChatSession {
             lines[lines.count-1].duration = Date().timeIntervalSince(start)
             pending = nil
             task = nil
+            persist()
         }
     }
 

@@ -5,6 +5,11 @@ struct ChatView: View {
     @State private var chat = ChatSession()
     @Query(filter: #Predicate<Engine> { $0.enabled }, sort: \Engine.code) private var engines: [Engine]
     @AppStorage("engine") private var selection = ""
+    @Environment(\.modelContext) private var db
+    @Environment(\.scenePhase) private var phase
+    @Query(sort:\Conversation.modified, order:.reverse) private var history: [Conversation]
+    @State private var showHistory = false
+    @State private var instructions = false
     @State private var drawer = false
     @State private var settings = false
     @State private var choosing = false
@@ -27,6 +32,10 @@ struct ChatView: View {
             }
             if drawer { sidebar }
         }
+        .onAppear { chat.db = db }
+        .onChange(of: phase) { if phase == .background { chat.persist() } }
+        .sheet(isPresented:$showHistory) { HistoryView(chat:chat) }
+        .sheet(isPresented:$instructions) { PromptView(chat:chat) }
         .animation(.easeInOut(duration:0.2), value: drawer)
         .sheet(isPresented: $settings) {
             NavigationStack {
@@ -72,6 +81,13 @@ struct ChatView: View {
             Button("New chat", systemImage:"square.and.pencil") { chat.clear() }
                 .labelStyle(.iconOnly).frame(width:44,height:44)
             Menu {
+                Button("Chat instructions",systemImage:"text.bubble") { instructions = true }
+                if let conversation = chat.conversation {
+                    ShareLink(item:MarkdownExport(conversation.title,chat.lines),
+                              preview:SharePreview(conversation.title)) {
+                        Label("Export Markdown",systemImage:"square.and.arrow.up")
+                    }
+                }
                 Button("Settings", systemImage:"gearshape") { settings = true }
             } label: { Image(systemName:"ellipsis").frame(width:44,height:44) }
                 .accessibilityLabel("More")
@@ -84,7 +100,16 @@ struct ChatView: View {
             VStack(alignment: .leading, spacing: 22) {
                 Text(verbatim: "Paseban").font(.title2.bold())
                 Button("New chat", systemImage:"square.and.pencil") { drawer = false; chat.clear() }
-                Spacer()
+                ScrollView {
+                    LazyVStack(alignment:.leading, spacing:18) {
+                        ForEach(Array(history.prefix(20))) { conversation in
+                            Button { chat.open(conversation); drawer = false } label: {
+                                Text(conversation.title).lineLimit(1).frame(maxWidth:.infinity,alignment:.leading)
+                            }
+                        }
+                        Button("See all",systemImage:"clock") { drawer = false; showHistory = true }
+                    }
+                }
                 Button("Settings", systemImage:"gearshape") { drawer = false; settings = true }
             }
             .padding(24).frame(width: 296, alignment:.leading)

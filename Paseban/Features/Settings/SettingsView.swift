@@ -7,6 +7,8 @@ struct SettingsView: View {
             NavigationLink { ProvidersView() } label: {
                 Label("Providers and models", systemImage: "server.rack")
             }
+            NavigationLink { PersonasView() } label: { Label("Personas",systemImage:"person.crop.circle") }
+            NavigationLink { NotesView() } label: { Label("Notes about me",systemImage:"note.text") }
         }
         .navigationTitle("Settings")
     }
